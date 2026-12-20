@@ -1,5 +1,11 @@
 <?php
 session_start();
+if (!isset($_SESSION['user_id'])) {
+    header("Location: login.php?error=access_denied");
+    exit();
+}
+
+
 $is_page = true;
 require_once '../includes/db.php';
 include '../includes/header.php';

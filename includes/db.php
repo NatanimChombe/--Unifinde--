@@ -1,11 +1,19 @@
+
 <?php
-$host = 'localhost';
+
+error_reporting(E_ALL);
+ini_set('display_errors', '1');
+ini_set('log_errors', '1');
+
+$host = '127.0.0.1';
+$port = 8889;
 $db   = 'unifinde';
 $user = 'root';
-$pass = 'root'; // Use 'root' if you are on MAMP default password
+$pass = 'root';
 $charset = 'utf8mb4';
 
-$dsn = "mysql:host=$host;dbname=$db;charset=$charset";
+$dsn = "mysql:host=$host;port=$port;dbname=$db;charset=$charset";
+
 $options = [
     PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
@@ -13,8 +21,14 @@ $options = [
 ];
 
 try {
+
     $pdo = new PDO($dsn, $user, $pass, $options);
-} catch (\PDOException $e) {
-    throw new \PDOException($e->getMessage(), (int)$e->getCode());
+
+} catch (PDOException $e) {
+
+    error_log("UniFind Database Error: " . $e->getMessage());
+
+    die("Database connection failed. Please check MAMP MySQL settings.");
+
 }
-?>
+

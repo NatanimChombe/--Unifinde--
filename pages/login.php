@@ -12,8 +12,8 @@ if (isset($_SESSION['admin_id']) && ($_SESSION['role'] ?? '') === 'admin') {
 if (isset($_SESSION['user_id']) && ($_SESSION['role'] ?? 'user') === 'user') {
     header("Location: lost_item.php");
     exit();
-}
 
+}
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
