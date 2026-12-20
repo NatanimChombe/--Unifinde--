@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200">
+  <rect width="320" height="200" rx="14" fill="#f4f6f9"/>
+  <rect x="95" y="36" width="130" height="112" rx="12" fill="#ffffff" stroke="#004080" stroke-width="3"/>
+  <path d="M126 78 l34-18 l34 18 v36 l-34 18 l-34-18 z" fill="#dce5f0" stroke="#004080" stroke-width="2.5"/>
+  <line x1="160" y1="60" x2="160" y2="132" stroke="#004080" stroke-width="2"/>
+  <line x1="126" y1="78" x2="194" y2="78" stroke="#ff6600" stroke-width="2.5"/>
+  <text x="160" y="172" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#555555" text-anchor="middle">ITEM PHOTO</text>
+</svg>

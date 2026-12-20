@@ -26,7 +26,7 @@ header nav a.btn-nav {
     border-radius: 4px;
 }
 .container {
-    max-width: 900px;
+    max-width:900px;
     margin: 30px auto;
     padding: 20px;
     background: white;
@@ -201,3 +201,6 @@ footer {
             box-sizing: border-box;
             height: 100px;
         }
+                
+        
+            

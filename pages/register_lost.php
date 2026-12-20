@@ -57,4 +57,4 @@ include '../includes/header.php';
     <button type="submit" name="submit_lost" style="background: #004080; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer;">Submit Lost Item</button>
 </form>
 
-<?php include '../includes/footer.php'; ?>
+<?php include __DIR__ . '/../includes/footer.php'; ?>

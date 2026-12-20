@@ -58,5 +58,4 @@ function toggleAcceptedDetails(id) {
     div.style.display = (div.style.display === 'block') ? 'none' : 'block';
 }
 </script>
-
-<?php include '../includes/footer.php'; ?>
+<?php include __DIR__ . '/../includes/footer.php'; ?>

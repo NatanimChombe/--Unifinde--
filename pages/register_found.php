@@ -52,4 +52,4 @@ include '../includes/header.php';
     <button type="submit" name="submit_found" style="background: #ff6600; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer;">Submit Found Item</button>
 </form>
 
-<?php include '../includes/footer.php'; ?>
+<?php include __DIR__ . '/../includes/footer.php'; ?>
