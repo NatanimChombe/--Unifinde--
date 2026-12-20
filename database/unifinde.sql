@@ -1,11 +1,11 @@
 -- phpMyAdmin SQL Dump
--- version 5.1.2
+-- version 5.2.2
 -- https://www.phpmyadmin.net/
 --
--- Host: localhost:3306
--- Generation Time: Nov 20, 2026 at 10:00 AM
+-- Host: localhost:8889
+-- Generation Time: Dec 20, 2026 at 05:08 PM
 -- Server version: 5.7.24
--- PHP Version: 8.3.1
+-- PHP Version: 8.5.12
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -46,8 +46,9 @@ CREATE TABLE `accepted_items` (
 --
 
 INSERT INTO `accepted_items` (`id`, `original_lost_id`, `user_id`, `student_name`, `phone_number`, `item_name`, `special_sign`, `item_photo`, `date_lost`, `place_lost`, `archived_at`) VALUES
-(4, 6, 4, 'natan Chombe', '0984747432', 'Meal Card', 'vv', NULL, NULL, NULL, '2026-11-19 07:34:20'),
-(5, 8, 7, 'Ayenew Agrani', '843558', 'book', 'das', 'asset/upload/1795090489_WIN_20250217_14_51_35_Pro.jpg', NULL, NULL, '2026-11-19 12:16:38');
+(6, 9, 9, 'barkot tadese', '0987756432', 'PC', 'serial no: 1232nd', NULL, '2026-12-18', 'Engineering and technology', '2026-12-18 16:13:50'),
+(7, 10, 9, 'barkot tadese', '0987756432', 'PC', 'grtjj', 'asset/upload/1797614014_images.png', NULL, 'Engineering and technology', '2026-12-18 17:15:16'),
+(8, 8, 9, 'barkot tadese', '0987756432', 'Meal Card', 'Students id ', 'asset/upload/1797558178_cheese.jfif', '2026-12-18', NULL, '2026-12-18 17:15:23');
 
 -- --------------------------------------------------------
 
@@ -65,15 +66,9 @@ CREATE TABLE `found_items` (
   `item_photo` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `date_found` date DEFAULT NULL,
   `place_found` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `finder_claimed` tinyint(1) NOT NULL DEFAULT '0'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Dumping data for table `found_items`
---
-
-INSERT INTO `found_items` (`id`, `user_id`, `finder_name`, `phone_number`, `item_name`, `description`, `item_photo`, `date_found`, `place_found`, `created_at`) VALUES
-(5, 4, 'natan Chombe', '0984747432', 'book', 'bnn', 'asset/upload/1795073422_DSC09355.JPG', NULL, NULL, '2026-11-19 07:30:22');
 
 -- --------------------------------------------------------
 
@@ -92,15 +87,9 @@ CREATE TABLE `lost_items` (
   `item_photo` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `date_lost` date DEFAULT NULL,
   `place_lost` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `owner_claimed` tinyint(1) NOT NULL DEFAULT '0'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Dumping data for table `lost_items`
---
-
-INSERT INTO `lost_items` (`id`, `user_id`, `student_name`, `student_id`, `phone_number`, `item_name`, `special_sign`, `item_photo`, `date_lost`, `place_lost`, `created_at`) VALUES
-(7, 4, 'natan Chombe', 'natan_pro', '92389', '03900', 'm', NULL, NULL, NULL, '2026-11-19 07:35:10');
 
 -- --------------------------------------------------------
 
@@ -127,7 +116,9 @@ INSERT INTO `users` (`id`, `fname`, `mname`, `lname`, `password`, `role`, `creat
 (4, 'natan', 'Chombe', 'Manaye', '$2y$10$mhPYDDF5wum1wuiKZ04teeM1YI/UxNWG9s0UFTU08fVKhUpt6gpVO', 'admin', '2026-11-19 07:02:55', 'nati@gmail.com'),
 (5, 'Naol', 'Garomsa', 'Serbesa', '$2y$10$pjqnrU6DscazDW1P9WG4zePSWrvDgS35hcemz/Jb4SRPEg1985H6G', 'user', '2026-11-19 08:26:20', 'naol@gmail.com'),
 (6, 'mnase', 'Mengesha', 'Mecheta', '$2y$10$5/1NtXw5JPrNk8qEZznTz.rg7H/Y4z2ZBRfwdzcBiIHCHzCIc/CCy', 'user', '2026-11-19 09:16:25', 'mino@gmail.com'),
-(7, 'Ayenew', 'Agrani', 'Ehs', '$2y$10$3zX02LJ8gKlfTUaf0bfcsufDAy.J.AA/PZCXnJU1sgMsBLBmA4Yju', 'user', '2026-11-19 12:11:54', 'aye@gmail.com');
+(7, 'Ayenew', 'Agrani', 'Ehs', '$2y$10$3zX02LJ8gKlfTUaf0bfcsufDAy.J.AA/PZCXnJU1sgMsBLBmA4Yju', 'user', '2026-11-19 12:11:54', 'aye@gmail.com'),
+(8, 'aye', 'agr', 'aa', '$2y$12$5ffA/0Rk.T/aQeMhPhA1iuBb0iHTctTT7A.F9.URVWKIgYw15m5zG', 'user', '2026-12-17 16:19:36', 'aye@gmail.com'),
+(9, 'barkot', 'tadese', 'barTades', '$2y$12$La0qHPlJz5MiLHSDaA1cy.K0CQs77oMKXCnEQubuvd4Sw7mKL6VBC', 'user', '2026-12-18 01:40:53', 'barkot@gmail.com');
 
 --
 -- Indexes for dumped tables
@@ -167,25 +158,25 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `accepted_items`
 --
 ALTER TABLE `accepted_items`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
 
 --
 -- AUTO_INCREMENT for table `found_items`
 --
 ALTER TABLE `found_items`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `lost_items`
 --
 ALTER TABLE `lost_items`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
 
 --
 -- Constraints for dumped tables
