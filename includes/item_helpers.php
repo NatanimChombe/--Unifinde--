@@ -70,8 +70,8 @@ function detectMatchedCategory($itemCategory, $description = '') {
 function getDefaultPhotoForCategory($matchedCategory) {
 
     $defaultPhotos = [
-        'Student ID'     => '../includes/default/student-id.svg',
-        'Meal Card'      => '../includes/default/meal-card.svg',
+        'Student ID'     => '../asset/defaults/student-id.svg',
+        'Meal Card'      => '../asset/defaults/meal-card.svg',
         'National ID'    => '../asset/defaults/national-id.svg',
         'ATM Card'       => '../asset/defaults/atm-card.svg',
         'Driver License' => '../asset/defaults/driver-license.svg',

@@ -159,11 +159,23 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
                     <?php echo htmlspecialchars($item['finder_name'] ?? 'Not provided'); ?>
                 </p>
 
-                <p>
-                    <strong>Phone Number:</strong>
-                    <?php echo htmlspecialchars($item['phone_number'] ?? 'Not provided'); ?>
-                </p>
+                <div class="item-actions">
 
+    <!-- Contact Finder Button -->
+    <a href="tel:<?php echo htmlspecialchars($item['phone_number']); ?>"
+       class="contact-btn">
+        <i class="fas fa-phone"></i> Contact Finder
+    </a>
+
+    <!-- Share Button -->
+    <button class="share-btn"
+            onclick="shareItem(this)"
+            data-title="<?php echo htmlspecialchars($item['item_name']); ?>"
+            data-url="<?php echo htmlspecialchars('http://' . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI']); ?>">
+        <i class="fas fa-share-alt"></i> Share
+    </button>
+
+</div>
             </div>
 
         <?php endforeach; ?>
