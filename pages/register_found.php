@@ -1,7 +1,11 @@
 <?php
 session_start();
 
-if (!isset($_SESSION['user_id'])) {
+/*if (!isset($_SESSION['user_id'])) {
+    header("Location: login.php?error=access_denied");
+    exit();
+}*/
+if (!isset($_SESSION['user_id']) && !isset($_SESSION['admin_id'])) {
     header("Location: login.php?error=access_denied");
     exit();
 }

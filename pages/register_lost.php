@@ -1,8 +1,17 @@
 <?php
 session_start();
 
+
+
+
 // Check if user is logged in; if not, redirect to login page
-if (!isset($_SESSION['user_id'])) {
+
+//my change is here
+/*  if (!isset($_SESSION['user_id'])) {
+    header("Location: login.php?error=access_denied");
+    exit();
+}*/
+if (!isset($_SESSION['user_id']) && !isset($_SESSION['admin_id'])) {
     header("Location: login.php?error=access_denied");
     exit();
 }
