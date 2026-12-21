@@ -1,0 +1,417 @@
+
+/* =========================================
+   UNIFIND REGISTRATION PAGE STYLES
+   Used by Register Lost and Register Found
+========================================= */
+
+/* 1. GENERAL SETTINGS */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f3f6fb;
+    color: #243b53;
+    line-height: 1.6;
+}
+
+/* 2. HEADER */
+.site-header {
+    background: #102b50;
+    padding: 16px 5%;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+}
+
+.header-inner {
+    max-width: 1200px;
+    margin: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+}
+
+.brand {
+    color: #ffffff;
+    font-size: 28px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.brand span {
+    color: #f28c28;
+}
+
+.main-nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.main-nav a {
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: 0.3s;
+}
+
+.main-nav a:hover,
+.main-nav a.active {
+    color: #f28c28;
+}
+
+/* 3. MAIN CONTAINER */
+.page-container {
+    max-width: 1100px;
+    margin: 35px auto;
+    padding: 0 20px;
+}
+
+/* 4. PAGE HEADING */
+.page-heading {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.heading-icon {
+    display: block;
+    font-size: 38px;
+    margin-bottom: 5px;
+}
+
+.page-heading h1 {
+    color: #102b50;
+    font-size: 32px;
+    font-weight: 700;
+    margin: 8px 0;
+}
+
+.page-heading p {
+    color: #64748b;
+    font-size: 15px;
+}
+
+/* 5. FORM CARD */
+.form-card {
+    background: #ffffff;
+    padding: 30px;
+    border: 1px solid #e8edf4;
+    border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(16, 43, 80, 0.09);
+}
+
+/* 6. FORM SECTIONS */
+.form-section {
+    margin-bottom: 28px;
+}
+
+.section-heading {
+    color: #102b50;
+    font-size: 19px;
+    font-weight: 700;
+    margin-bottom: 18px;
+    padding-bottom: 9px;
+    border-bottom: 2px solid #edf1f6;
+}
+
+/* 7. FORM GRID */
+.form-grid {
+    display: grid;
+    gap: 18px;
+}
+
+.two-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.three-columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* 8. INPUTS AND DROPDOWNS */
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+}
+
+.form-group label {
+    color: #243b53;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+    width: 100%;
+    min-height: 45px;
+    padding: 11px 13px;
+    border: 1px solid #d7e0eb;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #243b53;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: 0.2s;
+}
+
+.form-group textarea {
+    resize: vertical;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    border-color: #f28c28;
+    box-shadow: 0 0 0 3px rgba(242, 140, 40, 0.12);
+}
+
+/* 9. CATEGORY CARDS */
+.category-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.category-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 120px;
+    padding: 15px 8px;
+    background: #102b50;
+    color: #ffffff;
+    border: 2px solid #102b50;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    transition: 0.3s ease;
+}
+
+.category-card input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.category-card:hover {
+    background: #183e68;
+    border-color: #f28c28;
+    transform: translateY(-3px);
+}
+
+.category-card:has(input:checked) {
+    background: #f28c28;
+    border-color: #f28c28;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(242, 140, 40, 0.25);
+}
+
+.category-icon {
+    font-size: 36px;
+    line-height: 1.2;
+}
+
+/* 10. OPTIONAL LABEL */
+.optional-label {
+    display: inline-block;
+    margin-left: 7px;
+    color: #f28c28;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* 11. PHOTO UPLOAD */
+.upload-box {
+    padding: 25px;
+    text-align: center;
+    background: #f8fafc;
+    border: 2px dashed #cbd5e1;
+    border-radius: 12px;
+    transition: 0.3s;
+}
+
+.upload-box:hover {
+    border-color: #f28c28;
+    background: #fffaf4;
+}
+
+.upload-icon {
+    display: block;
+    font-size: 35px;
+    margin-bottom: 8px;
+}
+
+.upload-box label {
+    display: block;
+    color: #102b50;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.upload-box input[type="file"] {
+    max-width: 100%;
+    margin: 8px auto;
+}
+
+.upload-box p,
+#file-name {
+    color: #64748b;
+    font-size: 13px;
+}
+
+/* 12. FORM BUTTONS */
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding-top: 20px;
+    border-top: 1px solid #edf1f6;
+}
+
+.cancel-button,
+.submit-button {
+    display: inline-block;
+    padding: 12px 23px;
+    border-radius: 9px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.cancel-button {
+    color: #102b50;
+    background: #edf2f7;
+    border: none;
+}
+
+.cancel-button:hover {
+    background: #dce5ef;
+}
+
+.submit-button {
+    color: #ffffff;
+    background: #f28c28;
+    border: none;
+}
+
+.submit-button:hover {
+    background: #dc7415;
+    transform: translateY(-2px);
+}
+
+/* 13. FOOTER */
+.site-footer {
+    margin-top: 45px;
+    padding: 30px 20px;
+    background: #102b50;
+    color: #ffffff;
+}
+
+.footer-inner {
+    max-width: 1100px;
+    margin: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.site-footer h3 {
+    color: #ffffff;
+    font-size: 22px;
+    margin-bottom: 5px;
+}
+
+.site-footer p {
+    color: #dce6f2;
+    font-size: 13px;
+}
+
+.copyright {
+    text-align: right;
+}
+
+/* 14. CENTER BOTH PAGE TITLES */
+.lost-page .page-heading,
+.found-page .page-heading {
+    text-align: center;
+}
+
+/* 15. RESPONSIVE DESIGN */
+@media (max-width: 850px) {
+    .header-inner {
+        flex-direction: column;
+    }
+
+    .main-nav {
+        justify-content: center;
+    }
+
+    .category-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .three-columns {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .page-container {
+        margin: 22px auto;
+    }
+
+    .page-heading h1 {
+        font-size: 25px;
+    }
+
+    .form-card {
+        padding: 18px;
+    }
+
+    .two-columns,
+    .three-columns {
+        grid-template-columns: 1fr;
+    }
+
+    .category-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .form-actions {
+        flex-direction: column;
+    }
+
+    .cancel-button,
+    .submit-button {
+        width: 100%;
+        text-align: center;
+    }
+
+    .footer-inner {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .copyright {
+        text-align: center;
+    }
+}
