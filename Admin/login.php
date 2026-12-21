@@ -6,7 +6,6 @@ if (session_status() === PHP_SESSION_NONE) {
 if (isset($_SESSION['admin_id']) && ($_SESSION['role'] ?? '') === 'admin') {
     header("Location: dashboard.php");
     exit();
-}
 
 header("Location: ../pages/login.php");
 exit();

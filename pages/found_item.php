@@ -8,6 +8,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 
+
 $is_page = true;
 require_once '../includes/db.php';
 include '../includes/header.php';
