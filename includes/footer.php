@@ -23,7 +23,7 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
                 Wachemo University · Lost &amp; Found System
             </p>
 
-            <h3>Contact Information</h3>
+            <!-- <h3>Contact Information</h3>
 
             <p>
                 <i class="fas fa-phone"></i>
@@ -51,7 +51,7 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
                    rel="noopener noreferrer">
                     Google Form
                 </a>
-            </p>
+            </p> -->
 
         </div>
 

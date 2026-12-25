@@ -1,119 +1,173 @@
 <?php
-session_start();
-require_once '../includes/db.php';
-
-if (!isset($_SESSION['user_id'])) {
-    header("Location: login.php");
-    exit();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
 }
 
-$id = $_GET['id'] ?? 0;
-$user_id = $_SESSION['user_id'];
+$currentUserId = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : 0;
+$isAdmin       = (isset($_SESSION['role']) && $_SESSION['role'] === 'admin') || isset($_SESSION['admin_id']);
 
-// Fetch the item ensuring the logged-in user owns it
-$stmt = $pdo->prepare("SELECT * FROM lost_items WHERE id = ? AND user_id = ?");
-$stmt->execute([$id, $user_id]);
-$item = $stmt->fetch();
-
-if (!$item) {
-    header("Location: lost_item.php");
-    exit();
-}
-
-// Handle form submission when updated
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $student_name = $_POST['student_name'];
-    $student_id   = $_POST['student_id'];
-    $phone_number = $_POST['phone_number'];
-    $item_name    = $_POST['item_name'];
-    $special_sign = $_POST['special_sign'];
-    $date_lost    = !empty($_POST['date_lost']) ? $_POST['date_lost'] : null;
-    $place_lost   = !empty($_POST['place_lost']) ? $_POST['place_lost'] : null;
-
-    // Keep existing photo by default
-    $photo_path = $item['item_photo'];
-
-    // Check if a new photo was uploaded
-    if (isset($_FILES['item_photo']) && $_FILES['item_photo']['error'] === UPLOAD_ERR_OK) {
-        $file_tmp = $_FILES['item_photo']['tmp_name'];
-        $file_name = time() . '_' . preg_replace("/[^a-zA-Z0-9._]/", "", $_FILES['item_photo']['name']);
-        $upload_dir = '../asset/upload/';
-        
-        if (!is_dir($upload_dir)) {
-            mkdir($upload_dir, 0755, true);
-        }
-        
-        $destination = $upload_dir . $file_name;
-        if (move_uploaded_file($file_tmp, $destination)) {
-            // Optional: delete the old photo file from server to save space
-            if (!empty($item['item_photo']) && file_exists('../' . $item['item_photo'])) {
-                unlink('../' . $item['item_photo']);
-            }
-            $photo_path = 'asset/upload/' . $file_name;
-        }
-    }
-
-    $update = $pdo->prepare("UPDATE lost_items SET student_name=?, student_id=?, phone_number=?, item_name=?, special_sign=?, item_photo=?, date_lost=?, place_lost=? WHERE id=? AND user_id=?");
-    $update->execute([$student_name, $student_id, $phone_number, $item_name, $special_sign, $photo_path, $date_lost, $place_lost, $id, $user_id]);
-
-    header("Location: lost_item.php?updated=1");
+if ($currentUserId <= 0 && !$isAdmin) {
+    header("Location: login.php?error=login_required");
     exit();
 }
 
 $is_page = true;
+
+require_once '../includes/db.php';
+require_once '../includes/item_helpers.php';
+
+$itemId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+if ($itemId <= 0) {
+    header("Location: lost_item.php?error=invalid_id");
+    exit();
+}
+
+$stmt = $pdo->prepare("SELECT * FROM lost_items WHERE id = ? LIMIT 1");
+$stmt->execute([$itemId]);
+$item = $stmt->fetch(PDO::FETCH_ASSOC);
+
+if (!$item) {
+    header("Location: lost_item.php?error=not_found");
+    exit();
+}
+
+$ownerId = isset($item['user_id']) ? (int) $item['user_id'] : 0;
+if (!$isAdmin && $currentUserId !== $ownerId) {
+    header("Location: lost_item.php?error=forbidden");
+    exit();
+}
+
+$allowedReturns = ['lost_item.php', 'found_item.php'];
+$returnTo = $_GET['return_to'] ?? $_POST['return_to'] ?? 'lost_item.php';
+if (!in_array($returnTo, $allowedReturns, true)) {
+    $returnTo = 'lost_item.php';
+}
+
+$categories = getItemCategories();
+
+$currentCategory = trim((string)($item['category'] ?? $item['item_category'] ?? ''));
+$currentName     = trim((string)($item['item_name'] ?? $item['name'] ?? $item['title'] ?? ''));
+$currentDesc     = trim((string)($item['description'] ?? $item['item_description'] ?? $item['special_sign'] ?? ''));
+$currentPlace    = trim((string)($item['place_lost'] ?? $item['last_seen'] ?? $item['location'] ?? ''));
+$currentDate     = trim((string)($item['date_lost'] ?? ''));
+$currentPhone    = trim((string)($item['phone_number'] ?? $item['phone'] ?? ''));
+$currentStudent  = trim((string)($item['student_name'] ?? $item['fullname'] ?? ''));
+$currentPhoto    = trim((string)($item['item_photo'] ?? $item['photo'] ?? ''));
+
+$selectedCategory = '';
+foreach (array_keys($categories) as $catKey) {
+    if (strcasecmp($currentCategory, $catKey) === 0 || normalizeCategory($currentCategory) === normalizeCategory($catKey)) {
+        $selectedCategory = $catKey;
+        break;
+    }
+}
+if ($selectedCategory === '' && function_exists('detectMatchedCategory')) {
+    $detected = detectMatchedCategory($currentCategory !== '' ? $currentCategory : $currentName, $currentDesc);
+    if (isset($categories[$detected])) {
+        $selectedCategory = $detected;
+    }
+}
+if ($selectedCategory === '' && !empty($categories)) {
+    $selectedCategory = (string) array_key_first($categories);
+}
+
 include '../includes/header.php';
 ?>
 
-<h2>Edit Lost Item</h2>
-<!-- Added enctype="multipart/form-data" for file uploads -->
-<form method="POST" enctype="multipart/form-data" style="max-width: 600px;">
-    <div style="margin-bottom: 15px;">
-        <label>Student Name:</label><br>
-        <input type="text" name="student_name" value="<?php echo htmlspecialchars($item['student_name']); ?>" required style="width:100%; padding:8px;">
-    </div>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+    .edit-container { max-width: 1000px; margin: 36px auto; padding: 0 24px; color: #1e293b; }
+    .edit-title { text-align: center; font-size: 1.9rem; color: #0B2545; margin-bottom: 6px; }
+    .edit-subtitle { text-align: center; color: #64748b; margin-bottom: 24px; }
+    .edit-card { background: #fff; border: 1.5px solid #cbd5e1; border-top: 4px solid #0B2545; border-radius: 10px; padding: 28px; }
+    .form-section { margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid #e2e8f0; }
+    .form-section:last-of-type { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .form-section-title { font-size: 1.05rem; font-weight: 600; color: #0B2545; margin-bottom: 12px; border-bottom: 2.5px solid #0B2545; display: inline-block; padding-bottom: 4px; }
+    .form-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .form-group label { display: block; font-weight: 500; margin-bottom: 6px; color: #0B2545; font-size: 0.9rem; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 13px; border: 1.5px solid #cbd5e1; border-radius: 8px; background: #f8fafc; font-family: inherit; box-sizing: border-box; }
+    .form-group input[readonly] { background: #e2e8f0; color: #475569; cursor: not-allowed; }
+    .form-group textarea { min-height: 90px; resize: vertical; }
+    .category-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+    .cat-pill { position: relative; display: inline-flex; align-items: center; gap: 8px; background: #0B2545; color: #fff; padding: 9px 16px; border-radius: 8px; cursor: pointer; border: 1.5px solid #0B2545; font-size: 0.9rem; }
+    .cat-pill input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+    .cat-pill:has(input:checked) { background: #F97316; border-color: #F97316; }
+    .form-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 22px; padding-top: 18px; border-top: 1.5px solid #cbd5e1; }
+    .btn-cancel { padding: 10px 20px; border-radius: 8px; background: #f1f5f9; color: #0B2545; border: 1.5px solid #cbd5e1; text-decoration: none; font-weight: 500; }
+    .btn-save { padding: 10px 24px; border-radius: 8px; background: #F97316; color: #fff; border: 1.5px solid #F97316; font-weight: 600; cursor: pointer; }
+    .btn-save:hover { background: #ea580c; border-color: #ea580c; }
+    @media (max-width: 768px) { .form-grid { grid-template-columns: 1fr; } .form-actions { flex-direction: column; } }
+</style>
 
-    <div style="margin-bottom: 15px;">
-        <label>Student ID:</label><br>
-        <input type="text" name="student_id" value="<?php echo htmlspecialchars($item['student_id']); ?>" required style="width:100%; padding:8px;">
-    </div>
+<main class="edit-container">
+    <h2 class="edit-title">Edit Lost Item</h2>
+    <p class="edit-subtitle">Update your lost item details and save to return to the previous page.</p>
 
-    <div style="margin-bottom: 15px;">
-        <label>Phone Number:</label><br>
-        <input type="text" name="phone_number" value="<?php echo htmlspecialchars($item['phone_number']); ?>" required style="width:100%; padding:8px;">
-    </div>
+    <form action="../actions/handle_Lost_Action.php" method="POST" enctype="multipart/form-data" class="edit-card">
+        <input type="hidden" name="action" value="update">
+        <input type="hidden" name="id" value="<?php echo $itemId; ?>">
+        <input type="hidden" name="return_to" value="<?php echo htmlspecialchars($returnTo, ENT_QUOTES); ?>">
+        <input type="hidden" name="existing_photo" value="<?php echo htmlspecialchars($currentPhoto, ENT_QUOTES); ?>">
 
-    <div style="margin-bottom: 15px;">
-        <label>Name of Lost Item:</label><br>
-        <input type="text" name="item_name" value="<?php echo htmlspecialchars($item['item_name']); ?>" required style="width:100%; padding:8px;">
-    </div>
+        <div class="form-section">
+            <h3 class="form-section-title">Item Category</h3>
+            <div class="category-buttons">
+                <?php foreach ($categories as $category => $iconClass): ?>
+                    <label class="cat-pill">
+                        <input
+                            type="radio"
+                            name="category"
+                            value="<?php echo htmlspecialchars($category, ENT_QUOTES); ?>"
+                            <?php echo ($selectedCategory === $category) ? 'checked' : ''; ?>
+                            required
+                        >
+                        <i class="<?php echo htmlspecialchars($iconClass, ENT_QUOTES); ?>" aria-hidden="true"></i>
+                        <?php echo htmlspecialchars($category); ?>
+                    </label>
+                <?php endforeach; ?>
+            </div>
+        </div>
 
-    <div style="margin-bottom: 15px;">
-        <label>Special Sign / Distinctive Feature:</label><br>
-        <textarea name="special_sign" rows="3" required style="width:100%; padding:8px;"><?php echo htmlspecialchars($item['special_sign']); ?></textarea>
-    </div>
+        <div class="form-section">
+            <h3 class="form-section-title">Item &amp; Contact Details</h3>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="item_name">Item Name</label>
+                    <input type="text" id="item_name" name="item_name" value="<?php echo htmlspecialchars($currentName); ?>" required>
+                </div>
+                <div class="form-group">
+                    <label for="student_name">Reported By (Locked)</label>
+                    <input type="text" id="student_name" name="student_name" value="<?php echo htmlspecialchars($currentStudent); ?>" readonly aria-readonly="true">
+                </div>
+                <div class="form-group">
+                    <label for="phone_number">Phone Number</label>
+                    <input type="tel" id="phone_number" name="phone_number" value="<?php echo htmlspecialchars($currentPhone); ?>" inputmode="numeric" pattern="[0-9]{7,15}" maxlength="15" required>
+                </div>
+                <div class="form-group">
+                    <label for="date_lost">Date Lost</label>
+                    <input type="date" id="date_lost" name="date_lost" value="<?php echo htmlspecialchars($currentDate); ?>" required>
+                </div>
+                <div class="form-group">
+                    <label for="place_lost">Place Lost</label>
+                    <input type="text" id="place_lost" name="place_lost" value="<?php echo htmlspecialchars($currentPlace); ?>" required>
+                </div>
+                <div class="form-group">
+                    <label for="item_photo">Replace Photo (Optional)</label>
+                    <input type="file" id="item_photo" name="item_photo" accept=".jpg,.jpeg,.png,.webp">
+                </div>
+            </div>
+            <div class="form-group" style="margin-top:16px;">
+                <label for="description">Description / Special Marks</label>
+                <textarea id="description" name="description" required><?php echo htmlspecialchars($currentDesc); ?></textarea>
+            </div>
+        </div>
 
-    <!-- Photo Update Section -->
-    <div style="margin-bottom: 15px;">
-        <label>Item Photo:</label><br>
-        <?php if (!empty($item['item_photo'])): ?>
-            <p>Current Photo:<br><img src="../<?php echo htmlspecialchars($item['item_photo']); ?>" width="100" style="border-radius:4px; border:1px solid #ccc; margin-bottom:5px;"></p>
-        <?php endif; ?>
-        <input type="file" name="item_photo" accept="image/*">
-        <small style="color: #666; display: block; margin-top: 3px;">Leave blank to keep the current photo.</small>
-    </div>
+        <div class="form-actions">
+            <a href="<?php echo htmlspecialchars($returnTo, ENT_QUOTES); ?>" class="btn-cancel">Cancel</a>
+            <button type="submit" name="save_changes" class="btn-save">Save Changes</button>
+        </div>
+    </form>
+</main>
 
-    <div style="margin-bottom: 15px;">
-        <label>Date Lost:</label><br>
-        <input type="date" name="date_lost" value="<?php echo htmlspecialchars($item['date_lost']); ?>" style="width:100%; padding:8px;">
-    </div>
-
-    <div style="margin-bottom: 15px;">
-        <label>Place Lost:</label><br>
-        <input type="text" name="place_lost" value="<?php echo htmlspecialchars($item['place_lost']); ?>" style="width:100%; padding:8px;">
-    </div>
-
-    <button type="submit" style="background: #004080; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight:bold;">Update Lost Item</button>
-    <a href="lost_item.php" style="margin-left: 10px; text-decoration: none; color: #555;">Cancel</a>
-</form>
-
-<?php include '../includes/footer.php'; ?>
+</div>
+<?php include __DIR__ . '/../includes/footer.php'; ?>

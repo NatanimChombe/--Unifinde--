@@ -1,771 +1,155 @@
-
 <?php
-session_start();
+/**
+ * Accepted / Recovered Items Registry Page (pages/accepted_items.php)
+ *
+ * Displays claimed and archived items from accepted_items, using the uploaded
+ * photo when available and falling back to ../includes/default/*.svg by category.
+ */
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 $is_page = true;
 
 require_once '../includes/db.php';
+require_once '../includes/item_helpers.php';
 
-// Helper function for safe output
-function e($value) {
-    return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
-}
+$stmt = $pdo->query("SELECT * FROM accepted_items ORDER BY COALESCE(accepted_at, archived_at) DESC, id DESC");
+$accepted_items = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// 1. Automatically delete records older than 15 days
-$pdo->exec("
-    DELETE FROM accepted_items
-    WHERE archived_at <= NOW() - INTERVAL 15 DAY
-");
+$categories = getItemCategories();
 
-// 2. Retrieve remaining accepted items
-$stmt = $pdo->query("
-    SELECT * FROM accepted_items
-    ORDER BY archived_at DESC
-");
+function unifind_default_svg_for_category(string $categoryKey): string
+{
+    $map = [
+        'ATM Card'       => 'atm-card.svg',
+        'Bank Book'      => 'bank-book.svg',
+        'Driver License' => 'driver-license.svg',
+        'Meal Card'      => 'meal-card.svg',
+        'National ID'    => 'national-id.svg',
+        'PC'             => 'pc.svg',
+        'Student ID'     => 'student-id.svg',
+    ];
 
-$accepted_items = $stmt->fetchAll();
+    $file = $map[$categoryKey] ?? 'default-item.svg';
+    $diskPath = __DIR__ . '/../includes/default/' . $file;
 
-// 3. Calculate total records
-$total_accepted = count($accepted_items);
-
-// 4. Get unique locations for the filter
-$locations = [];
-
-foreach ($accepted_items as $item) {
-    if (!empty($item['place_lost'])) {
-        $locations[] = $item['place_lost'];
+    if (is_file($diskPath)) {
+        return '../includes/default/' . $file;
     }
+
+    return '../includes/default/default-item.svg';
 }
 
-$locations = array_unique($locations);
-sort($locations);
+function unifind_resolve_uploaded_photo(?string $rawPhoto): string
+{
+    $rawPhoto = trim((string) $rawPhoto);
+    if ($rawPhoto === '') {
+        return '';
+    }
+
+    $normalized = ltrim(str_replace('\\', '/', $rawPhoto), '/');
+    if (strpos($normalized, 'asset/') !== 0 && strpos($normalized, 'includes/default/') !== 0) {
+        $normalized = 'asset/upload/' . basename($normalized);
+    }
+
+    $diskPath = __DIR__ . '/../' . $normalized;
+    if (is_file($diskPath)) {
+        return '../' . $normalized;
+    }
+
+    return '';
+}
 
 include '../includes/header.php';
 ?>
 
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="../asset/css/lost_item.css">
+
 <style>
-/* ACCEPTED ITEMS DASHBOARD */
-
-.container {
-    max-width: 1450px;
-    width: calc(100% - 48px);
-    box-sizing: border-box;
-}
-
-.accepted-page {
-    color: #263445;
-}
-
-.accepted-heading {
-    margin-bottom: 25px;
-}
-
-.accepted-heading h2 {
-    font-size: 25px;
-    color: #17365d;
-    margin: 0 0 8px;
-}
-
-.accepted-heading p {
-    color: #718096;
-    font-size: 14px;
-    margin: 0;
-}
-
-/* SUMMARY */
-
-.accepted-summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: #ffffff;
-    border: 1px solid #e4e9f0;
-    border-radius: 8px;
-    padding: 20px 24px;
-    margin-bottom: 25px;
-}
-
-.summary-label {
-    color: #718096;
-    font-size: 13px;
-    margin-bottom: 8px;
-}
-
-.summary-number {
-    color: #17365d;
-    font-size: 29px;
-    font-weight: bold;
-}
-
-.summary-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 8px;
-    background: #e8f1fc;
-    color: #004080;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 23px;
-}
-
-/* FILTERS */
-
-.accepted-toolbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 15px;
-    margin-bottom: 18px;
-}
-
-.accepted-toolbar h3 {
-    font-size: 17px;
-    color: #263445;
-    margin: 0;
-}
-
-.filter-controls {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-.filter-controls input,
-.filter-controls select {
-    padding: 10px 12px;
-    border: 1px solid #dce2e9;
-    border-radius: 5px;
-    background: #ffffff;
-    font-size: 13px;
-    color: #344054;
-    outline: none;
-}
-
-.filter-controls input:focus,
-.filter-controls select:focus {
-    border-color: #004080;
-}
-
-/* TABLE */
-
-.accepted-table-wrapper {
-    background: #ffffff;
-    border: 1px solid #e4e9f0;
-    border-radius: 8px;
-    overflow-x: auto;
-}
-
-.accepted-table {
-    width: 100%;
-    min-width: 1050px;
-    border-collapse: collapse;
-    text-align: left;
-}
-
-.accepted-table thead {
-    background: #f5f7fa;
-}
-
-.accepted-table th {
-    padding: 15px 13px;
-    color: #64748b;
-    font-size: 11px;
-    font-weight: bold;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    border-bottom: 1px solid #e4e9f0;
-    white-space: nowrap;
-}
-
-.accepted-table td {
-    padding: 13px;
-    border-bottom: 1px solid #edf0f4;
-    font-size: 13px;
-    color: #475467;
-    vertical-align: middle;
-}
-
-.accepted-table tbody tr:hover {
-    background: #f9fbfd;
-}
-
-.accepted-table tbody tr:last-child td {
-    border-bottom: none;
-}
-
-.item-thumbnail {
-    width: 48px;
-    height: 48px;
-    object-fit: cover;
-    border-radius: 5px;
-    border: 1px solid #e5eaf0;
-}
-
-.no-image {
-    width: 48px;
-    height: 48px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #f1f4f8;
-    border-radius: 5px;
-    color: #98a2b3;
-    font-size: 20px;
-}
-
-.item-name {
-    color: #17365d;
-    font-weight: bold;
-}
-
-.status-badge {
-    display: inline-block;
-    background: #e8f5ed;
-    color: #23834b;
-    padding: 5px 9px;
-    border-radius: 4px;
-    font-size: 11px;
-    font-weight: bold;
-}
-
-.view-button {
-    background: #edf3fa;
-    color: #004080;
-    border: none;
-    border-radius: 4px;
-    padding: 7px 12px;
-    font-size: 12px;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-.view-button:hover {
-    background: #dce9f7;
-}
-
-/* EXPANDABLE DETAILS */
-
-.details-row {
-    display: none;
-}
-
-.details-row td {
-    background: #f8fafc;
-    padding: 18px 25px;
-}
-
-.details-content {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 25px;
-    align-items: flex-start;
-}
-
-.detail-item {
-    min-width: 180px;
-    margin-bottom: 10px;
-}
-
-.detail-label {
-    display: block;
-    color: #8995a5;
-    font-size: 11px;
-    margin-bottom: 5px;
-    text-transform: uppercase;
-}
-
-.detail-value {
-    color: #344054;
-    font-size: 13px;
-    font-weight: 500;
-}
-
-.details-photo {
-    max-width: 160px;
-    max-height: 140px;
-    object-fit: contain;
-    border-radius: 5px;
-    border: 1px solid #e4e9f0;
-}
-
-/* EMPTY STATE */
-
-.empty-state {
-    text-align: center;
-    padding: 55px 20px;
-    color: #8995a5;
-}
-
-.empty-state .empty-icon {
-    font-size: 38px;
-    margin-bottom: 12px;
-}
-
-.empty-state h3 {
-    color: #344054;
-    font-size: 17px;
-    margin-bottom: 7px;
-}
-
-.empty-state p {
-    font-size: 13px;
-}
-
-/* EXPIRATION NOTICE */
-
-.expiration-notice {
-    margin-top: 18px;
-    padding: 12px 15px;
-    background: #fff8eb;
-    border: 1px solid #f5e5c7;
-    border-radius: 5px;
-    color: #8a6428;
-    font-size: 12px;
-}
-
-/* RESPONSIVE */
-
-@media (max-width: 700px) {
-    .container {
-        width: calc(100% - 20px);
-        padding: 16px;
-    }
-
-    .accepted-heading h2 {
-        font-size: 21px;
-    }
-
-    .accepted-summary {
-        padding: 16px;
-    }
-
-    .accepted-toolbar {
-        align-items: stretch;
-    }
-
-    .filter-controls {
-        width: 100%;
-    }
-
-    .filter-controls input,
-    .filter-controls select {
-        flex: 1 1 100%;
-        min-width: 0;
-    }
-}
+    .accepted-container { max-width: 1240px; margin: 32px auto 48px; padding: 0 24px; color: #1e293b; }
+    .accepted-title { text-align: center; font-size: 1.9rem; color: #0B2545; margin-bottom: 6px; }
+    .accepted-subtitle { text-align: center; color: #64748b; margin-bottom: 22px; }
+    .status-banner { padding: 12px 16px; border-radius: 8px; margin-bottom: 18px; font-weight: 600; background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+    .source-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; background: #e2e8f0; color: #0B2545; }
+    .item-card img.accepted-thumb { width: 100%; height: 190px; object-fit: cover; border-radius: 8px; background: #f1f5f9; }
+    .item-card img.accepted-thumb.is-default-svg { object-fit: contain; padding: 10px; background: #f8fafc; }
 </style>
 
-<div class="accepted-page">
+<div class="accepted-container">
+    <h2 class="accepted-title">Accepted / Recovered Items</h2>
+    <p class="accepted-subtitle">Items that have been claimed and archived from the Lost and Found registries.</p>
 
-    <!-- PAGE HEADING -->
+    <?php if (isset($_GET['claimed']) && $_GET['claimed'] === '1'): ?>
+        <div class="status-banner">Item marked as claimed and migrated to Accepted Items!</div>
+    <?php endif; ?>
 
-    <div class="accepted-heading">
-        <h2>Accepted / Recovered Items</h2>
-        <p>
-            Browse items that have been successfully resolved
-            and recorded in the UniFind system.
-        </p>
+    <div class="category-buttons">
+        <button type="button" class="active" onclick="filterItems('All Items', this)">
+            <i class="fa-solid fa-layer-group" aria-hidden="true"></i> All Items
+        </button>
+        <?php foreach ($categories as $category => $iconClass): ?>
+            <button type="button" onclick="filterItems(<?php echo htmlspecialchars(json_encode($category), ENT_QUOTES); ?>, this)">
+                <i class="<?php echo htmlspecialchars($iconClass, ENT_QUOTES); ?>" aria-hidden="true"></i>
+                <?php echo htmlspecialchars($category); ?>
+            </button>
+        <?php endforeach; ?>
     </div>
 
-    <!-- SUMMARY CARD -->
-
-    <div class="accepted-summary">
-        <div>
-            <div class="summary-label">
-                Total Recovered Items
-            </div>
-
-            <div class="summary-number">
-                <?php echo $total_accepted; ?>
-            </div>
-        </div>
-
-        <div class="summary-icon">
-            ✓
-        </div>
-    </div>
-
-    <!-- SEARCH AND FILTERS -->
-
-    <div class="accepted-toolbar">
-
-        <h3>Recovered Items Registry</h3>
-
-        <div class="filter-controls">
-
-            <input
-                type="text"
-                id="searchInput"
-                placeholder="Search item or student..."
-            >
-
-            <select id="locationFilter">
-                <option value="">All Locations</option>
-
-                <?php foreach ($locations as $location): ?>
-                    <option value="<?php echo e($location); ?>">
-                        <?php echo e($location); ?>
-                    </option>
-                <?php endforeach; ?>
-
-            </select>
-
-            <input
-                type="date"
-                id="dateFrom"
-                title="Accepted from"
-            >
-
-            <input
-                type="date"
-                id="dateTo"
-                title="Accepted until"
-            >
-
-        </div>
-
-    </div>
-
-    <!-- ITEMS TABLE -->
-
-    <div class="accepted-table-wrapper">
-
-        <?php if ($total_accepted > 0): ?>
-
-            <table class="accepted-table">
-
-                <thead>
-                    <tr>
-                        <th>Image</th>
-                        <th>Item Name</th>
-                        <th>Student Name</th>
-                        <th>Phone</th>
-                        <th>Location</th>
-                        <th>Date Lost</th>
-                        <th>Date Accepted</th>
-                        <th>Status</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-
-                <tbody id="acceptedTableBody">
-
-                    <?php foreach ($accepted_items as $item): ?>
-
-                        <?php
-                        $id = (int)$item['id'];
-
-                        $search_text = strtolower(
-                            ($item['item_name'] ?? '') . ' ' .
-                            ($item['student_name'] ?? '')
-                        );
-
-                        $photo_path = !empty($item['item_photo'])
-                            ? '../' . $item['item_photo']
-                            : '';
-                        ?>
-
-                        <tr
-                            class="item-row"
-                            data-search="<?php echo e($search_text); ?>"
-                            data-location="<?php echo e($item['place_lost'] ?? ''); ?>"
-                            data-date="<?php echo e(substr($item['archived_at'], 0, 10)); ?>"
-                        >
-
-                            <!-- IMAGE -->
-
-                            <td>
-                                <?php if (!empty($photo_path)): ?>
-
-                                    <img
-                                        src="<?php echo e($photo_path); ?>"
-                                        alt="Item"
-                                        class="item-thumbnail"
-                                    >
-
-                                <?php else: ?>
-
-                                    <div class="no-image">📦</div>
-
-                                <?php endif; ?>
-                            </td>
-
-                            <!-- ITEM NAME -->
-
-                            <td>
-                                <span class="item-name">
-                                    <?php echo e($item['item_name']); ?>
-                                </span>
-                            </td>
-
-                            <!-- STUDENT NAME -->
-
-                            <td>
-                                <?php echo e($item['student_name']); ?>
-                            </td>
-
-                            <!-- PHONE -->
-
-                            <td>
-                                <?php echo e($item['phone_number']); ?>
-                            </td>
-
-                            <!-- LOCATION -->
-
-                            <td>
-                                <?php echo e($item['place_lost']); ?>
-                            </td>
-
-                            <!-- DATE LOST -->
-
-                            <td>
-                                <?php echo e($item['date_lost']); ?>
-                            </td>
-
-                            <!-- DATE ACCEPTED -->
-
-                            <td>
-                                <?php echo e($item['archived_at']); ?>
-                            </td>
-
-                            <!-- STATUS -->
-
-                            <td>
-                                <span class="status-badge">
-                                    Recovered
-                                </span>
-                            </td>
-
-                            <!-- VIEW BUTTON -->
-
-                            <td>
-                                <button
-                                    type="button"
-                                    class="view-button"
-                                    onclick="toggleAcceptedDetails(<?php echo $id; ?>, this)"
-                                >
-                                    View Details
-                                </button>
-                            </td>
-
-                        </tr>
-
-                        <!-- EXPANDABLE DETAILS -->
-
-                        <tr
-                            class="details-row"
-                            id="details-<?php echo $id; ?>"
-                        >
-                            <td colspan="9">
-
-                                <div class="details-content">
-
-                                    <div class="detail-item">
-                                        <span class="detail-label">
-                                            Special Sign
-                                        </span>
-
-                                        <span class="detail-value">
-                                            <?php echo e($item['special_sign']); ?>
-                                        </span>
-                                    </div>
-
-                                    <div class="detail-item">
-                                        <span class="detail-label">
-                                            Date Lost
-                                        </span>
-
-                                        <span class="detail-value">
-                                            <?php echo e($item['date_lost']); ?>
-                                        </span>
-                                    </div>
-
-                                    <div class="detail-item">
-                                        <span class="detail-label">
-                                            Place Lost
-                                        </span>
-
-                                        <span class="detail-value">
-                                            <?php echo e($item['place_lost']); ?>
-                                        </span>
-                                    </div>
-
-                                    <div class="detail-item">
-                                        <span class="detail-label">
-                                            Archived Date
-                                        </span>
-
-                                        <span class="detail-value">
-                                            <?php echo e($item['archived_at']); ?>
-                                        </span>
-                                    </div>
-
-                                    <?php if (!empty($photo_path)): ?>
-
-                                        <div class="detail-item">
-                                            <span class="detail-label">
-                                                Item Photo
-                                            </span>
-
-                                            <img
-                                                src="<?php echo e($photo_path); ?>"
-                                                alt="Recovered item"
-                                                class="details-photo"
-                                            >
-                                        </div>
-
-                                    <?php endif; ?>
-
-                                </div>
-
-                            </td>
-                        </tr>
-
-                    <?php endforeach; ?>
-
-                </tbody>
-
-            </table>
+    <p id="result-count"></p>
+
+    <div class="items-grid">
+        <?php foreach ($accepted_items as $item): ?>
+            <?php
+            $rawCategory = trim((string)($item['category'] ?? ''));
+            $itemName    = trim((string)($item['item_name'] ?? 'Unnamed Item'));
+            $description = trim((string)($item['special_sign'] ?? ''));
+
+            $matchedCategory = detectMatchedCategory(
+                $rawCategory !== '' ? $rawCategory : $itemName,
+                $description
+            );
+
+            $uploadedUrl   = unifind_resolve_uploaded_photo($item['item_photo'] ?? '');
+            $isDefaultSvg  = ($uploadedUrl === '');
+            $imageSrc      = $isDefaultSvg ? unifind_default_svg_for_category($matchedCategory) : $uploadedUrl;
+            $fallbackSrc   = unifind_default_svg_for_category($matchedCategory);
+            $sourceType    = strtolower((string)($item['source_type'] ?? 'lost'));
+            $archiveDate   = $item['accepted_at'] ?? $item['archived_at'] ?? 'Not provided';
+            ?>
 
             <div
-                id="noSearchResults"
-                class="empty-state"
-                style="display:none;"
+                class="item-card"
+                data-category="<?php echo htmlspecialchars(normalizeCategory($rawCategory !== '' ? $rawCategory : $matchedCategory), ENT_QUOTES); ?>"
+                data-matched-category="<?php echo htmlspecialchars(normalizeCategory($matchedCategory), ENT_QUOTES); ?>"
+                data-category-raw="<?php echo htmlspecialchars(strtolower($rawCategory !== '' ? $rawCategory : $matchedCategory), ENT_QUOTES); ?>"
             >
-                <div class="empty-icon">🔍</div>
-                <h3>No matching items found</h3>
-                <p>Try changing your search or filter criteria.</p>
+                <img
+                    src="<?php echo htmlspecialchars($imageSrc, ENT_QUOTES); ?>"
+                    alt="<?php echo htmlspecialchars(($matchedCategory !== '' ? $matchedCategory : $itemName) . ' preview', ENT_QUOTES); ?>"
+                    class="accepted-thumb <?php echo $isDefaultSvg ? 'is-default-svg' : ''; ?>"
+                    onerror="this.onerror=null;this.classList.add('is-default-svg');this.src='<?php echo htmlspecialchars($fallbackSrc, ENT_QUOTES); ?>';"
+                >
+                <span class="source-badge"><?php echo htmlspecialchars($sourceType === 'found' ? 'From Found' : 'From Lost'); ?></span>
+                <h3><?php echo htmlspecialchars($itemName); ?></h3>
+                <p><strong>Category:</strong> <?php echo htmlspecialchars($matchedCategory !== '' ? $matchedCategory : 'Other'); ?></p>
+                <p><strong>Description:</strong> <?php echo nl2br(htmlspecialchars($description !== '' ? $description : 'Not provided')); ?></p>
+                <p><strong>Place:</strong> <?php echo htmlspecialchars($item['place_lost'] ?? 'Not provided'); ?></p>
+                <p><strong>Contact Name:</strong> <?php echo htmlspecialchars($item['student_name'] ?? 'Not provided'); ?></p>
+                <p><strong>Phone:</strong> <?php echo htmlspecialchars($item['phone_number'] ?? 'Not provided'); ?></p>
+                <p><strong>Accepted At:</strong> <?php echo htmlspecialchars($archiveDate); ?></p>
             </div>
+        <?php endforeach; ?>
 
-        <?php else: ?>
-
-            <div class="empty-state">
-                <div class="empty-icon">📦</div>
-                <h3>No recovered items yet</h3>
-                <p>
-                    Successfully recovered items will appear here.
-                </p>
-            </div>
-
-        <?php endif; ?>
-
+        <div class="no-items hidden" id="no-items">
+            <h3>No Accepted Items</h3>
+            <p>No recovered items match this category yet.</p>
+        </div>
     </div>
-
-    <!-- EXPIRATION NOTICE -->
-
-    <div class="expiration-notice">
-        <strong>Record retention:</strong>
-        Accepted/recovered item records are automatically
-        removed after 15 days from their archived date.
-    </div>
-
 </div>
 
-<script>
-
-// Expand or collapse item details
-
-function toggleAcceptedDetails(id, button) {
-
-    const details = document.getElementById('details-' + id);
-
-    if (details.style.display === 'table-row') {
-
-        details.style.display = 'none';
-        button.textContent = 'View Details';
-
-    } else {
-
-        details.style.display = 'table-row';
-        button.textContent = 'Hide Details';
-
-    }
-}
-
-
-// Search and filter functionality
-
-const searchInput = document.getElementById('searchInput');
-const locationFilter = document.getElementById('locationFilter');
-const dateFrom = document.getElementById('dateFrom');
-const dateTo = document.getElementById('dateTo');
-
-function filterAcceptedItems() {
-
-    const search = searchInput.value.toLowerCase().trim();
-    const location = locationFilter.value.toLowerCase();
-    const from = dateFrom.value;
-    const to = dateTo.value;
-
-    const rows = document.querySelectorAll('.item-row');
-
-    let visibleCount = 0;
-
-    rows.forEach(row => {
-
-        const details = row.nextElementSibling;
-
-        const itemSearch = row.dataset.search;
-        const itemLocation = row.dataset.location.toLowerCase();
-        const itemDate = row.dataset.date;
-
-        const matchesSearch = itemSearch.includes(search);
-
-        const matchesLocation =
-            location === '' || itemLocation === location;
-
-        const matchesFrom =
-            from === '' || itemDate >= from;
-
-        const matchesTo =
-            to === '' || itemDate <= to;
-
-        const isVisible =
-            matchesSearch &&
-            matchesLocation &&
-            matchesFrom &&
-            matchesTo;
-
-        row.style.display = isVisible ? '' : 'none';
-
-        if (!isVisible) {
-            details.style.display = 'none';
-        }
-
-        if (isVisible) {
-            visibleCount++;
-        }
-
-    });
-
-    const noResults = document.getElementById('noSearchResults');
-
-    if (noResults) {
-        noResults.style.display =
-            visibleCount === 0 ? 'block' : 'none';
-    }
-
-    const table = document.querySelector('.accepted-table');
-
-    if (table) {
-        table.style.display =
-            visibleCount === 0 ? 'none' : 'table';
-    }
-
-}
-
-
-// Attach filter events
-
-searchInput.addEventListener('input', filterAcceptedItems);
-
-locationFilter.addEventListener('change', filterAcceptedItems);
-
-dateFrom.addEventListener('change', filterAcceptedItems);
-
-dateTo.addEventListener('change', filterAcceptedItems);
-
-</script>
+<script src="../asset/js/lost_item.js"></script>
+</div>
 <?php include __DIR__ . '/../includes/footer.php'; ?>

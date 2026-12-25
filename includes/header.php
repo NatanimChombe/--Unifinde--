@@ -19,6 +19,13 @@ $pages_path = $in_pages ? '' : 'pages/';
             color: #333; 
         }
         header { 
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            width: 100%;
+            box-sizing: border-box;
+            z-index: 1000;
             background: #004080; 
             color: white; 
             padding: 40px 60px; 
@@ -28,6 +35,10 @@ $pages_path = $in_pages ? '' : 'pages/';
             flex-wrap: wrap; 
             box-shadow: 0 2px 5px rgba(0,0,0,0.15);
             /* REMOVED fixed height to allow proper spacing */
+        }
+        #header-spacer {
+            width: 100%;
+            height: 120px;
         }
         header h2 { 
             margin: 0; 
@@ -83,7 +94,7 @@ $pages_path = $in_pages ? '' : 'pages/';
 </head>
 <body>
 
-    <header>
+    <header id="site-header">
         <h2>UniFind</h2>
         <nav>
             <a href="<?php echo $root_path; ?>index.php">Home</a>
@@ -93,5 +104,19 @@ $pages_path = $in_pages ? '' : 'pages/';
             <a href="<?php echo $pages_path; ?>register_found.php" class="btn-register">Register Found Item</a>
         </nav>
     </header>
+    <div id="header-spacer" aria-hidden="true"></div>
+    <script>
+        (function () {
+            function syncHeaderSpacer() {
+                var hdr = document.getElementById('site-header');
+                var spc = document.getElementById('header-spacer');
+                if (hdr && spc) {
+                    spc.style.height = hdr.offsetHeight + 'px';
+                }
+            }
+            syncHeaderSpacer();
+            window.addEventListener('resize', syncHeaderSpacer);
+        })();
+    </script>
 
     <div class="container">

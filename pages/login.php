@@ -1,95 +1,95 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once '../includes/auth_guard.php';
 require_once '../includes/db.php';
 
-// If already logged in, redirect to the right place immediately
-if (isset($_SESSION['admin_id']) && ($_SESSION['role'] ?? '') === 'admin') {
-    header("Location: ../admin/dashboard.php");
-    exit();
+$redirectTarget = unifind_sanitize_redirect($_GET['redirect'] ?? $_POST['redirect'] ?? ($_SESSION['redirect_after_login'] ?? ''), '');
+if ($redirectTarget !== '') {
+    $_SESSION['redirect_after_login'] = $redirectTarget;
 }
-if (isset($_SESSION['user_id']) && ($_SESSION['role'] ?? 'user') === 'user') {
-    header("Location: lost_item.php");
-    exit();
 
-}
 $error = '';
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email    = trim($_POST['email'] ?? '');
-    $password = $_POST['password'] ?? '';
+    $email    = trim((string)($_POST['email'] ?? ''));
+    $password = (string)($_POST['password'] ?? '');
 
-    try {
-        $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ? LIMIT 1");
+    if ($email === '' || $password === '') {
+        $error = 'Please enter both email and password.';
+    } else {
+        $stmt = $pdo->prepare("SELECT id, fname, mname, lname, email, password, role FROM users WHERE email = ? LIMIT 1");
         $stmt->execute([$email]);
-        $user = $stmt->fetch();
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if ($user && password_verify($password, $user['password'])) {
-            $role     = strtolower(trim($user['role'] ?? 'user'));
-            $fullname = trim(($user['fname'] ?? '') . ' ' . ($user['mname'] ?? ''));
-
-            // Clear any previous role session before setting the new one
-            unset($_SESSION['user_id'], $_SESSION['admin_id'], $_SESSION['admin_name']);
-
-            $_SESSION['role']     = $role;
+            session_regenerate_id(true);
+            $_SESSION['user_id']  = (int) $user['id'];
             $_SESSION['email']    = $user['email'];
-            $_SESSION['fullname'] = $fullname !== '' ? $fullname : $user['email'];
+            $_SESSION['role']     = $user['role'] ?? 'user';
+            $_SESSION['fullname'] = trim($user['fname'] . ' ' . $user['mname'] . ' ' . $user['lname']);
 
-            if ($role === 'admin') {
-                $_SESSION['admin_id']   = $user['id'];
-                $_SESSION['admin_name'] = $_SESSION['fullname'];
-                header("Location: ../admin/dashboard.php");
-                exit();
-            } else {
-                $_SESSION['user_id'] = $user['id'];
-                header("Location: lost_item.php");
-                exit();
+            if (($_SESSION['role'] ?? '') === 'admin') {
+                $_SESSION['admin_id'] = (int) $user['id'];
             }
-        } else {
-            $error = "Invalid Email or Password.";
+
+            $destination = unifind_consume_login_redirect($_POST['redirect'] ?? null);
+            header("Location: {$destination}");
+            exit();
         }
-    } catch (PDOException $e) {
-        $error = "Login error: " . $e->getMessage();
+
+        $error = 'Invalid email or password.';
     }
+}
+
+$noticeError = $_GET['error'] ?? '';
+$noticeText = '';
+if ($noticeError === 'login_required_found') {
+    $noticeText = 'Please log in to view and manage Found Items.';
+} elseif ($noticeError === 'login_required_lost') {
+    $noticeText = 'Please log in to register a Lost Item.';
+} elseif ($noticeError === 'login_required') {
+    $noticeText = 'Please log in to continue.';
 }
 
 $is_page = true;
 include '../includes/header.php';
 ?>
 
-<div class="auth-container" style="max-width: 400px; margin: 30px auto; padding: 20px; background: #fff; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
-    <h2>Account Login</h2>
+<style>
+    .login-box { max-width: 440px; margin: 48px auto; padding: 30px; background: #fff; border: 1.5px solid #cbd5e1; border-top: 4px solid #0B2545; border-radius: 10px; }
+    .login-box h2 { margin: 0 0 14px; color: #0B2545; text-align: center; }
+    .login-field { margin-bottom: 16px; }
+    .login-field label { display: block; margin-bottom: 6px; font-weight: 600; color: #0B2545; }
+    .login-field input { width: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; }
+    .login-btn { width: 100%; padding: 11px; background: #F97316; color: #fff; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .login-alert { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; background: #fee2e2; color: #991b1b; font-weight: 500; }
+    .login-notice { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; background: #eff6ff; color: #1e3a8a; font-weight: 500; }
+</style>
 
-    <?php if (isset($_GET['error']) && $_GET['error'] === 'access_denied'): ?>
-        <p style="color: red; background: #fdf7f7; padding: 10px; border: 1px solid #ebccd1; border-radius: 4px; font-size: 14px;">
-            ⚠️ You must log in first to access this page.
-        </p>
-    <?php endif; ?>
+<main class="login-box">
+    <h2>Login to UniFind</h2>
 
-    <?php if (isset($_GET['registered'])): ?>
-        <p style="color: green; background: #dff0d8; padding: 10px; border-radius: 4px;">Registration successful! Please login below.</p>
+    <?php if ($noticeText !== '' && $error === ''): ?>
+        <div class="login-notice"><?php echo htmlspecialchars($noticeText, ENT_QUOTES); ?></div>
     <?php endif; ?>
 
     <?php if ($error !== ''): ?>
-        <p style="color: red; background: #fdf7f7; padding: 10px; border-radius: 4px;"><?php echo htmlspecialchars($error); ?></p>
+        <div class="login-alert"><?php echo htmlspecialchars($error, ENT_QUOTES); ?></div>
     <?php endif; ?>
 
-    <form method="POST" action="">
-        <div style="margin-bottom: 15px;">
-            <label style="font-weight: bold;">Email Address:</label><br>
-            <input type="email" name="email" required style="width:100%; padding:8px; margin-top:5px; box-sizing:border-box;">
+    <form method="POST" action="login.php<?php echo $redirectTarget !== '' ? '?redirect=' . urlencode($redirectTarget) : ''; ?>">
+        <input type="hidden" name="redirect" value="<?php echo htmlspecialchars($redirectTarget, ENT_QUOTES); ?>">
+
+        <div class="login-field">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" required>
         </div>
 
-        <div style="margin-bottom: 15px;">
-            <label style="font-weight: bold;">Password:</label><br>
-            <input type="password" name="password" required style="width:100%; padding:8px; margin-top:5px; box-sizing:border-box;">
+        <div class="login-field">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required>
         </div>
 
-        <button type="submit" style="width:100%; background:#ff6600; color:white; padding:10px; border:none; border-radius:4px; font-weight:bold; cursor:pointer;">Login</button>
+        <button type="submit" class="login-btn">Login</button>
     </form>
+</main>
 
-    <p style="text-align: center; margin-top: 15px;">Don't have an account? <a href="register.php" style="color: #004080; font-weight: bold;">Register here</a></p>
-</div>
-
-<?php include '../includes/footer.php'; ?>
+<?php include __DIR__ . '/../includes/footer.php'; ?>
