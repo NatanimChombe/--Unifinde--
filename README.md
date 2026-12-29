@@ -51,18 +51,7 @@ Local Development: MAMP (Windows)
 Live Hosting: InfinityFree (Linux)
 
  
-├── actions/
-│   ├── handle_admin.php     # Admin delete handler (records + safe file cleanup)
-│   ├── handle_found_action.php  # Found item Completed & Delete actions
-│   ├── handle_lost_action.php   # Lost item Claimed & Delete actions
-│   ├── process_found.php    # Saves new found-item submissions
-│   └── process_lost.php     # Saves new lost-item submissions
-├── asset/
-│   ├── css/                 # Global & registry stylesheets
-│   ├── defaults/            # Fallback SVG icons per category
-│   ├── favicon/             # Browser & mobile app icons
-│   ├── js/                  # Client-side filtering & UI scripts
-│   └── upload/              # Uploaded media directory
+├ 
 ├── includes/
 │   ├── auth_guard.php       # Login checks & safe redirect sanitization
 │   ├── db.php               # PDO database connection (keep credentials private!)
