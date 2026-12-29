@@ -50,27 +50,6 @@ Local Development: MAMP (Windows)
 
 Live Hosting: InfinityFree (Linux)
 
- 
-├ 
-├── includes/
-│   ├── auth_guard.php       # Login checks & safe redirect sanitization
-│   ├── db.php               # PDO database connection (keep credentials private!)
-│   ├── footer.php           # Shared site footer
-│   ├── header.php           # Shared fixed header & mobile hamburger nav
-│   └── item_helpers.php     # Category mapping, photo resolver, helpers
-├── pages/
-│   ├── accepted_items.php   # Recovered items with privacy-masked fields
-│   ├── edit_found.php       # Edit found item report
-│   ├── edit_lost.php        # Edit lost item report
-│   ├── found_item.php       # Found items list (login required)
-│   ├── login.php            # Unified login page with Register button
-│   ├── logout.php           # Session logout handler
-│   ├── lost_item.php        # Public lost items list
-│   ├── register.php         # New user account registration
-│   ├── register_found.php   # Report found item (login required)
-│   └── register_lost.php    # Report lost item (login required)
-├── uploads/                 # Item photo uploads (lost_* / found_*)
-└── index.php                # Home / landing page
 
 🗄️ Database Overview
 
