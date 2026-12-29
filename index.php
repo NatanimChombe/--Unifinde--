@@ -33,11 +33,10 @@ $displayName = htmlspecialchars($_SESSION['fullname'] ?? $_SESSION['email'] ?? '
         right: 50%;
         width: 100vw;
         max-width: 100vw;
-        margin: 0 0 0 -50vw;      /* Removes outer top/bottom margin */
-        padding: 12px 50px 16px;    /* Tight top (12px) & bottom (16px), keeps 50px sides */
+        margin: 0 0 0 -50vw;
+        padding: 12px 50px 16px;
         box-sizing: border-box;
         font-family: 'Inter', system-ui, -apple-system, sans-serif;
-
         background: #fcfcfc;
     }
 
@@ -306,11 +305,11 @@ $displayName = htmlspecialchars($_SESSION['fullname'] ?? $_SESSION['email'] ?? '
                 </div>
                 <div class="session-actions">
                     <?php if ($isAdmin): ?>
-                        <a href="admin/dashboard.php" class="pill-btn pill-admin">
+                        <a href="/Admin/dashboard.php" class="pill-btn pill-admin">
                             <i class="fa-solid fa-gauge-high" aria-hidden="true"></i> Admin Dashboard
                         </a>
                     <?php endif; ?>
-                    <a href="pages/logout.php" class="pill-btn pill-logout">
+                    <a href="/pages/logout.php" class="pill-btn pill-logout">
                         <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Logout
                     </a>
                 </div>
@@ -322,10 +321,10 @@ $displayName = htmlspecialchars($_SESSION['fullname'] ?? $_SESSION['email'] ?? '
                     Sign in to access full recovery actions, or post found items as a guest.
                 </div>
                 <div class="session-actions">
-                    <a href="pages/login.php" class="pill-btn pill-login">
+                    <a href="/pages/login.php" class="pill-btn pill-login">
                         <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Login
                     </a>
-                    <a href="pages/register.php" class="pill-btn pill-register">
+                    <a href="/pages/register.php" class="pill-btn pill-register">
                         <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Register Account
                     </a>
                 </div>
@@ -345,7 +344,7 @@ $displayName = htmlspecialchars($_SESSION['fullname'] ?? $_SESSION['email'] ?? '
                     bank book, or PC? Browse reported lost items or submit a report.
                 </p>
             </div>
-            <a href="pages/lost_item.php" class="card-cta">
+            <a href="/pages/lost_item.php" class="card-cta">
                 View Lost Registry <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </a>
         </article>
@@ -361,7 +360,7 @@ $displayName = htmlspecialchars($_SESSION['fullname'] ?? $_SESSION['email'] ?? '
                     return it to its rightful owner.
                 </p>
             </div>
-            <a href="pages/found_item.php" class="card-cta">
+            <a href="/pages/found_item.php" class="card-cta">
                 View Found Registry <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </a>
         </article>
@@ -372,7 +371,7 @@ $displayName = htmlspecialchars($_SESSION['fullname'] ?? $_SESSION['email'] ?? '
             <h3><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Accepted / Recovered Items Registry</h3>
             <p>Review all claimed and verified items that have been successfully migrated out of active registries.</p>
         </div>
-        <a href="pages/accepted_items.php" class="accepted-btn">
+        <a href="/pages/accepted_items.php" class="accepted-btn">
             View Accepted Items <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
         </a>
     </section>

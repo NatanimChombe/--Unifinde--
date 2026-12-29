@@ -3,160 +3,136 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-require_once '../includes/db.php';
-
-$allowedReturns = ['found_item.php', 'lost_item.php'];
-$returnTo = $_POST['return_to'] ?? $_GET['return_to'] ?? 'found_item.php';
-if (!in_array($returnTo, $allowedReturns, true)) {
-    $returnTo = 'found_item.php';
-}
+require_once __DIR__ . '/../includes/db.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header("Location: ../pages/{$returnTo}");
+    header('Location: /pages/found_item.php?error=invalid_method');
     exit();
 }
 
-$action        = $_POST['action'] ?? '';
-$itemId        = isset($_POST['id']) ? (int) $_POST['id'] : 0;
-$currentUserId = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : 0;
-$isAdmin       = (($_SESSION['role'] ?? '') === 'admin') || isset($_SESSION['admin_id']);
+$currentUserId = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : (int) ($_SESSION['admin_id'] ?? 0);
+$isAdmin       = (isset($_SESSION['role']) && $_SESSION['role'] === 'admin') || isset($_SESSION['admin_id']);
 
-if ($itemId <= 0 || ($currentUserId <= 0 && !$isAdmin)) {
-    header("Location: ../pages/login.php?error=login_required");
+if ($currentUserId <= 0 && !$isAdmin) {
+    header('Location: /pages/login.php?error=login_required');
+    exit();
+}
+
+$action = trim((string) ($_POST['action'] ?? ''));
+$id     = isset($_POST['id']) ? (int) $_POST['id'] : 0;
+
+if ($id <= 0 || !in_array($action, array('claim', 'delete'), true)) {
+    header('Location: /pages/found_item.php?error=invalid_request');
     exit();
 }
 
 try {
-    $stmt = $pdo->prepare("SELECT * FROM found_items WHERE id = ? LIMIT 1");
-    $stmt->execute([$itemId]);
+    $stmt = $pdo->prepare('SELECT * FROM found_items WHERE id = ? LIMIT 1');
+    $stmt->execute(array($id));
     $item = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$item) {
-        header("Location: ../pages/{$returnTo}?error=not_found");
+        header('Location: /pages/found_item.php?error=not_found');
         exit();
     }
 
-    if ($action === 'update' || isset($_POST['save_changes'])) {
-        $ownerId = isset($item['user_id']) ? (int) $item['user_id'] : 0;
-        if (!$isAdmin && ($ownerId === 0 || $currentUserId !== $ownerId)) {
-            header("Location: ../pages/{$returnTo}?error=forbidden");
-            exit();
-        }
-
-        $category    = trim((string)($_POST['category'] ?? ''));
-        $itemName    = trim((string)($_POST['item_name'] ?? ''));
-        // Lock finder name to existing DB value (ignore $_POST['finder_name'])
-        $finderName  = trim((string)($item['finder_name'] ?? ''));
-        $phoneNumber = preg_replace('/\D+/', '', trim((string)($_POST['phone_number'] ?? '')));
-        $dateFound   = trim((string)($_POST['date_found'] ?? ''));
-        $placeFound  = mb_substr(trim((string)($_POST['place_found'] ?? '')), 0, 100);
-        $description = trim((string)($_POST['description'] ?? ''));
-        $photoName   = trim((string)($_POST['existing_photo'] ?? ($item['item_photo'] ?? '')));
-
-        if ($category === '' || $itemName === '' || !preg_match('/^[0-9]{7,15}$/', $phoneNumber)) {
-            header("Location: ../pages/edit_found.php?id={$itemId}&return_to=" . urlencode($returnTo) . "&error=invalid_input");
-            exit();
-        }
-
-        if (!empty($_FILES['item_photo']['name']) && $_FILES['item_photo']['error'] === UPLOAD_ERR_OK) {
-            $ext = strtolower(pathinfo($_FILES['item_photo']['name'], PATHINFO_EXTENSION));
-            $allowedExt = ['jpg', 'jpeg', 'png', 'webp'];
-            if (in_array($ext, $allowedExt, true) && $_FILES['item_photo']['size'] <= 5 * 1024 * 1024) {
-                $uploadDir = __DIR__ . '/../asset/upload/';
-                if (!is_dir($uploadDir)) {
-                    mkdir($uploadDir, 0775, true);
-                }
-                $newFileName = 'found_' . $itemId . '_' . time() . '.' . $ext;
-                if (move_uploaded_file($_FILES['item_photo']['tmp_name'], $uploadDir . $newFileName)) {
-                    $photoName = 'asset/upload/' . $newFileName;
-                }
-            }
-        }
-
-        $update = $pdo->prepare("
-            UPDATE found_items
-            SET category = ?,
-                item_name = ?,
-                finder_name = ?,
-                phone_number = ?,
-                date_found = ?,
-                place_found = ?,
-                description = ?,
-                item_photo = ?
-            WHERE id = ?
-        ");
-        $update->execute([
-            $category,
-            $itemName,
-            $finderName,
-            $phoneNumber,
-            $dateFound !== '' ? $dateFound : null,
-            $placeFound !== '' ? $placeFound : null,
-            $description,
-            $photoName !== '' ? $photoName : null,
-            $itemId,
-        ]);
-
-        header("Location: ../pages/{$returnTo}?updated=1");
+    $ownerId = isset($item['user_id']) ? (int) $item['user_id'] : 0;
+    if (!$isAdmin && ($currentUserId <= 0 || $currentUserId !== $ownerId)) {
+        header('Location: /pages/found_item.php?error=forbidden');
         exit();
     }
 
     if ($action === 'claim') {
-        $ownerId = isset($item['user_id']) ? (int) $item['user_id'] : 0;
-        if (!$isAdmin && ($ownerId === 0 || $currentUserId !== $ownerId)) {
-            header("Location: ../pages/{$returnTo}?error=forbidden");
-            exit();
-        }
-
         $pdo->beginTransaction();
 
-        $insert = $pdo->prepare("
-            INSERT INTO accepted_items
-                (source_type, original_lost_id, user_id, student_name, phone_number, item_name, category, special_sign, item_photo, date_lost, place_lost, claimed_by_user_id, accepted_at)
-            VALUES
-                ('found', NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
-        ");
-        $insert->execute([
-            $item['user_id'] ?? null,
-            $item['finder_name'] ?? '',
-            $item['phone_number'] ?? '',
-            $item['item_name'] ?? 'Unnamed Item',
-            $item['category'] ?? '',
-            $item['description'] ?? '',
-            $item['item_photo'] ?? null,
-            $item['date_found'] ?? null,
-            $item['place_found'] ?? null,
-            $currentUserId ?: null,
-        ]);
+        $studentName = trim((string) (
+            $item['finder_name']
+            ?? $item['student_name']
+            ?? $item['fullname']
+            ?? $item['reported_by']
+            ?? ($_SESSION['fullname'] ?? 'Unknown')
+        ));
 
-        $delete = $pdo->prepare("DELETE FROM found_items WHERE id = ?");
-        $delete->execute([$itemId]);
+        $phoneNumber = trim((string) (
+            $item['phone_number']
+            ?? $item['phone']
+            ?? $item['contact_phone']
+            ?? $item['contact_number']
+            ?? ''
+        ));
+
+        $itemName    = trim((string) ($item['item_name'] ?? $item['name'] ?? $item['title'] ?? 'Found Item'));
+        $category    = trim((string) ($item['category'] ?? $item['item_category'] ?? $itemName));
+        $specialSign = trim((string) ($item['description'] ?? $item['item_description'] ?? $item['special_sign'] ?? ''));
+        $itemPhoto   = trim((string) ($item['item_photo'] ?? $item['found_photo'] ?? $item['photo'] ?? $item['image'] ?? ''));
+        $dateFound   = !empty($item['date_found']) ? $item['date_found'] : (!empty($item['found_date']) ? $item['found_date'] : date('Y-m-d'));
+        $placeFound  = trim((string) ($item['place_found'] ?? $item['found_location'] ?? $item['location'] ?? 'Not provided'));
+
+        $insert = $pdo->prepare('
+            INSERT INTO accepted_items (
+                source_type,
+                original_lost_id,
+                user_id,
+                student_name,
+                phone_number,
+                item_name,
+                category,
+                special_sign,
+                item_photo,
+                date_lost,
+                place_lost,
+                claimed_by_user_id,
+                accepted_at,
+                archived_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+        ');
+
+        $insert->execute(array(
+            'found',
+            $id,
+            $ownerId > 0 ? $ownerId : null,
+            $studentName,
+            $phoneNumber,
+            $itemName,
+            $category,
+            $specialSign,
+            $itemPhoto,
+            $dateFound,
+            $placeFound,
+            $currentUserId > 0 ? $currentUserId : null,
+        ));
+
+        $delete = $pdo->prepare('DELETE FROM found_items WHERE id = ?');
+        $delete->execute(array($id));
 
         $pdo->commit();
-        header("Location: ../pages/accepted_items.php?claimed=1");
+
+        header('Location: /pages/found_item.php?claimed=1');
         exit();
     }
 
     if ($action === 'delete') {
-        $ownerId = isset($item['user_id']) ? (int) $item['user_id'] : 0;
-        if (!$isAdmin && ($ownerId === 0 || $currentUserId !== $ownerId)) {
-            header("Location: ../pages/{$returnTo}?error=forbidden");
-            exit();
+        $photoRaw = trim((string) ($item['item_photo'] ?? $item['found_photo'] ?? $item['photo'] ?? ''));
+
+        $delete = $pdo->prepare('DELETE FROM found_items WHERE id = ?');
+        $delete->execute(array($id));
+
+        if ($photoRaw !== '') {
+            $uploadsRoot = realpath(__DIR__ . '/../uploads');
+            $candidate   = realpath(__DIR__ . '/../' . ltrim($photoRaw, '/\\'));
+            if ($uploadsRoot !== false && $candidate !== false && strpos($candidate, $uploadsRoot . DIRECTORY_SEPARATOR) === 0 && is_file($candidate)) {
+                @unlink($candidate);
+            }
         }
 
-        $delete = $pdo->prepare("DELETE FROM found_items WHERE id = ?");
-        $delete->execute([$itemId]);
-        header("Location: ../pages/{$returnTo}?deleted=1");
+        header('Location: /pages/found_item.php?deleted=1');
         exit();
     }
-
-    header("Location: ../pages/{$returnTo}?error=invalid_action");
-    exit();
-} catch (PDOException $e) {
+} catch (Throwable $e) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    error_log('UniFind handle_found_action error: ' . $e->getMessage());
-    header("Location: ../pages/{$returnTo}?error=db");
+    error_log('handle_found_action error: ' . $e->getMessage());
+    header('Location: /pages/found_item.php?error=db');
     exit();
 }

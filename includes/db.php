@@ -1,9 +1,9 @@
 
 <?php
-$host = '127.0.0.1';
-$db = 'unifinde';
-$user = 'root';
-$pass = 'root';
+$host = 'sql304.infinityfree.com';
+$db = 'if0_43776530_unifinde';
+$user = 'if0_43776530';
+$pass = '2a0IAYxhIJSb8';
 $port = '3306';
 $charset = 'utf8mb4';
 
