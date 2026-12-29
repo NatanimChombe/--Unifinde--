@@ -50,12 +50,7 @@ Local Development: MAMP (Windows)
 
 Live Hosting: InfinityFree (Linux)
 
-📁 Project Structure
-
-htdocs/
-├── Admin/
-│   ├── dashboard.php        # Admin control panel & searchable tables
-│   └── login.php            # Admin login entry/redirect
+ 
 ├── actions/
 │   ├── handle_admin.php     # Admin delete handler (records + safe file cleanup)
 │   ├── handle_found_action.php  # Found item Completed & Delete actions
