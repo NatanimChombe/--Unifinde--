@@ -41,7 +41,9 @@ $displayName = htmlspecialchars($_SESSION['fullname'] ?? $_SESSION['email'] ?? '
     }
 
     /* Bold Hero Banner */
-    .home-hero {
+    /* the dot indicate the accessed line of code have a class. the background color is navy,the text color is white,
+    the border radius have 18px,inside space have 52px 48px */
+    .home-hero  { 
         position: relative;
         overflow: hidden;
         background: linear-gradient(135deg, #061a33 0%, #0B2545 55%, #163d6e 100%);
