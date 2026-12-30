@@ -1,6 +1,15 @@
+# Ignore secret database credentials
+includes/config.php
+htdocs/includes/config.php
+
+# Ignore user-uploaded files
+uploads/
+htdocs/uploads/
+asset/upload/
+htdocs/asset/upload/
+
+# Ignore error logs and OS files
+error_log
+*.log
 .DS_Store
 Thumbs.db
-.vscode/
-.idea/
-asset/upload/*
-!asset/upload/.gitkeep
